@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Word Search Game</title>
+  <style>
+    :root {
+      --bg-blush: #fff1f5;
+      --bg-rose: #ffe4ee;
+      --panel: #ffffff;
+      --card-soft: #fdf2f8;
+      --border: #f9a8d4;
+      --rose-main: #db2777;
+      --rose-dark: #9d174d;
+      --rose-light: #fce7f3;
+      --text-main: #4a152e;
+      --text-muted: #834d66;
+      --mint-bg: #d1fae5;
+      --mint-border: #10b981;
+      --mint-text: #065f46;
+      --gold-bg: #fef3c7;
+      --gold-border: #f59e0b;
+      --gold-text: #92400e;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, #ffd6e7 0%, transparent 42%),
+        radial-gradient(circle at 85% 85%, #fbcfe8 0%, transparent 45%),
+        linear-gradient(135deg, var(--bg-blush) 0%, var(--bg-rose) 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      max-width: 1080px;
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 18px 45px rgba(157, 23, 77, 0.12);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Title & Typography */
+    .game-logo {
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--rose-dark);
+      margin: 0 0 6px;
+    }
+
+    .badge-pill {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      background: var(--rose-light);
+      color: var(--rose-dark);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    /* Start Screen */
+    .start-screen { text-align: center; padding: 10px 6px; }
+    .subtitle { color: var(--text-muted); margin-bottom: 20px; line-height: 1.55; font-size: 1rem; }
+
+    .fields-card {
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      max-width: 520px;
+      margin: 0 auto 18px;
+      padding: 20px 24px;
+      border-radius: 16px;
+      text-align: left;
+    }
+    .fields-card h3 {
+      margin: 0 0 12px;
+      color: var(--rose-dark);
+      font-size: 0.95rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .fields-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+    }
+    @media (max-width: 520px) { .fields-grid { grid-template-columns: 1fr; } }
+
+    .field-option {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.5px solid #fbcfe8;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text-main);
+      transition: all 0.15s ease;
+    }
+    .field-option:hover { border-color: var(--rose-main); background: #fff5f9; }
+    .field-option input { width: 17px; height: 17px; accent-color: var(--rose-main); cursor: pointer; }
+
+    .custom-topic-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid #fbcfe8;
+    }
+    .custom-topic-row input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #f9a8d4;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      user-select: text;
+      outline: none;
+    }
+    .custom-topic-row input:focus { border-color: var(--rose-main); }
+
+    .info-cards {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .info-chip {
+      background: var(--rose-light);
+      border: 1px solid #fbcfe8;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--rose-dark);
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-launch {
+      background: linear-gradient(135deg, #ec4899, #be185d);
+      color: #ffffff;
+      font-size: 1.1rem;
+      padding: 14px 36px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(190, 24, 93, 0.25);
+    }
+    .btn-green {
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22);
+    }
+    .btn-slate {
+      background: var(--rose-light);
+      color: var(--rose-dark);
+      border: 1.5px solid var(--border);
+    }
+    .btn-hint {
+      width: 100%;
+      padding: 13px;
+      background: linear-gradient(135deg, #db2777, #9d174d);
+      color: #ffffff;
+      box-shadow: 0 5px 14px rgba(157, 23, 77, 0.22);
+    }
+
+    /* HUD Top Bar */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 14px;
+      margin-bottom: 8px;
+    }
+    .hud-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .hud-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1.5px solid #fbcfe8;
+      font-weight: 800;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill-lvl { color: var(--rose-dark); }
+    .pill-gem { color: #b45309; background: #fffbeb; border-color: #fde68a; }
+    .pill-hits { color: #be123c; }
+    .pill-streak { color: #c2410c; background: #fff7ed; border-color: #fed7aa; }
+
+    .hud-actions { display: flex; gap: 8px; }
+
+    /* Telemetry & Progress Bar */
+    .telemetry-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 0 4px;
+    }
+    .csp-strip {
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 11px;
+      background: var(--rose-light);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f472b6, #db2777);
+      transition: width 0.35s ease;
+    }
+    .progress-text { font-size: 0.82rem; font-weight: 800; color: var(--rose-dark); }
+
+    /* Main Arena */
+    .game-body {
+      display: grid;
+      grid-template-columns: minmax(300px, 470px) 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 840px) { .game-body { grid-template-columns: 1fr; } }
+
+    .arena-left { position: relative; }
+
+    .grid-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      aspect-ratio: 1 / 1;
+      background: var(--rose-light);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      margin: 0 auto;
+      touch-action: none;
+      box-shadow: inset 0 2px 10px rgba(190, 24, 93, 0.08);
+    }
+    .grid {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      gap: 6px;
+      position: relative;
+      z-index: 2;
+    }
+    .cell {
+      background: #ffffff;
+      border: 2px solid #fbcfe8;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: clamp(1rem, 2.5vw, 1.45rem);
+      color: var(--text-main);
+      cursor: pointer;
+      box-shadow: 0 3px 0 #f9a8d4;
+      transition: transform 0.08s ease, background 0.12s ease, border-color 0.12s ease;
+    }
+    .cell:hover { border-color: var(--rose-main); background: #fff5f9; }
+    .cell.locked {
+      background: var(--mint-bg);
+      border-color: var(--mint-border);
+      color: var(--mint-text);
+      box-shadow: 0 2px 0 #6ee7b7;
+    }
+    .cell.hinted:not(.locked) {
+      background: var(--gold-bg);
+      border-color: var(--gold-border);
+      color: var(--gold-text);
+      animation: pulseSoft 1.5s infinite;
+    }
+    .cell.selected {
+      background: var(--rose-main);
+      border-color: var(--rose-dark);
+      color: #ffffff;
+      transform: scale(1.05);
+      box-shadow: 0 3px 10px rgba(219, 39, 119, 0.35);
+      z-index: 4;
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .shake { animation: shake 0.35s ease; }
+
+    .line-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    /* Floating Reward Toast */
+    .float-toast {
+      position: absolute;
+      left: 50%;
+      top: 45%;
+      transform: translate(-50%, -50%);
+      font-size: 1.7rem;
+      font-weight: 900;
+      color: var(--rose-dark);
+      background: #fffbeb;
+      border: 2px solid #f59e0b;
+      padding: 4px 14px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(157, 23, 77, 0.2);
+      pointer-events: none;
+      z-index: 20;
+      animation: floatUp 1s ease forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.75); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+      100% { opacity: 0; transform: translate(-50%, -140%) scale(1); }
+    }
+
+    .word-controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      max-width: 460px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .formed-word {
+      flex: 1;
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      text-align: center;
+      letter-spacing: 3px;
+      color: var(--rose-dark);
+      min-height: 42px;
+    }
+
+    /* Quest Log Panel */
+    .questions-panel {
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .questions-panel h3 {
+      margin: 0 0 4px;
+      color: var(--rose-dark);
+      font-size: 1rem;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+    }
+    .q-list { display: flex; flex-direction: column; gap: 8px; }
+    .q-item {
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: #ffffff;
+      border: 1px solid #fbcfe8;
+      border-left: 4px solid var(--rose-main);
+      color: var(--text-main);
+      font-size: 0.93rem;
+      line-height: 1.4;
+      transition: all 0.2s ease;
+    }
+    .q-item.solved {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      border-left-color: var(--mint-border);
+      color: var(--mint-text);
+      font-weight: 700;
+    }
+    .feedback {
+      min-height: 24px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 4px 2px;
+    }
+
+    /* Custom Gaming Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(74, 21, 46, 0.45);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      padding: 16px;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 2px solid var(--rose-main);
+      border-radius: 18px;
+      padding: 26px 24px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(157, 23, 77, 0.25);
+      animation: popIn 0.2s ease;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-box h2 { margin: 0 0 10px; color: var(--rose-dark); font-size: 1.5rem; }
+    .modal-box p { color: var(--text-muted); line-height: 1.6; margin: 0 0 20px; font-size: 1rem; }
+    .modal-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SCREEN 1: MISSION / FIELD SELECT -->
+    <div id="startScreen" class="start-screen">
+      <div class="badge-pill">Constraint Satisfaction AI Engine</div>
+      <h1 class="game-logo">word search</h1>
+      <p class="subtitle">
+        Select your knowledge sectors or enter <b>any custom topic</b>.<br>
+        Connect letters on the grid to clear missions before your Hits run out!
+      </p>
+
+      <div class="fields-card">
+        <h3>Select Fields</h3>
+        <div class="fields-grid" id="fieldsContainer"></div>
+
+        <div class="custom-topic-row">
+          <input type="text" id="customTopicInput" placeholder="Add custom topic (e.g., Music, Sports, Fashion)..." />
+          <button class="btn btn-slate" onclick="addCustomField()">+ Add</button>
+        </div>
+      </div>
+
+      <button class="btn btn-launch" onclick="startGame()">Start ▶</button>
+    </div>
+
+    <!-- SCREEN 2: MAIN GAMEPLAY HUD -->
+    <div id="gameScreen" class="hidden">
+      <div class="hud-bar">
+        <div class="hud-stats">
+          <div class="hud-pill pill-lvl" id="levelLabel">LVL 1</div>
+          <div class="hud-pill pill-gem" id="diamondsLabel">💎 15</div>
+          <div class="hud-pill pill-hits" id="hitsLabel">❤️❤️❤️❤️❤️</div>
+          <div class="hud-pill pill-streak" id="streakLabel">🔥 x0</div>
+        </div>
+        <div class="hud-actions">
+          <button class="btn btn-slate" id="sfxBtn" onclick="toggleSound()">🔊 Sound</button>
+          <button class="btn btn-slate" onclick="showStartScreen()">Fields</button>
+        </div>
+      </div>
+
+      <div class="telemetry-row">
+        <div class="csp-strip" id="cspStatsLabel">Initializing AI Agent...</div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">0 / 0</div>
+        </div>
+      </div>
+
+      <div class="game-body">
+        <div class="arena-left" id="arenaLeft">
+          <div class="grid-wrapper" id="gridWrapper">
+            <div class="grid" id="grid"></div>
+            <svg class="line-svg" id="lineSvg">
+              <polyline id="dragPolyline" fill="none" stroke="#be185d" stroke-width="5"
+                        stroke-linecap="round" stroke-linejoin="round" opacity="0.7" />
+            </svg>
+          </div>
+
+          <div class="word-controls">
+            <div class="formed-word" id="formedWord">DRAG LETTERS</div>
+            <button class="btn btn-green" onclick="submitSelection()">Check</button>
+            <button class="btn btn-slate" onclick="clearSelection()">Clear</button>
+          </div>
+        </div>
+
+        <div class="questions-panel">
+          <h3 id="questionsTitle">Active Quests</h3>
+          <div class="q-list" id="questionsList"></div>
+          <div class="feedback" id="feedbackLabel">
+            Drag across adjacent tiles
+          </div>
+          <button class="btn btn-hint" id="hintBtn" onclick="useCspHint()">
+            Hint
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM GAMING MODAL -->
+  <div id="modalBackdrop" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2 id="modalTitle">Mission Complete</h2>
+      <p id="modalBody"></p>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 0. SYNTHESIZED ARCADE SOUND FX (Web Audio)
+    // ==========================================
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+      },
+      tone(freq, duration = 0.08, type = "sine", vol = 0.08, delay = 0) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (_) {}
+      },
+      step(stepIndex) { this.tone(360 + Math.min(stepIndex, 10) * 55, 0.07, "triangle", 0.07); },
+      success() {
+        this.tone(523.25, 0.12, "triangle", 0.1, 0);
+        this.tone(659.25, 0.12, "triangle", 0.1, 0.07);
+        this.tone(783.99, 0.18, "triangle", 0.11, 0.14);
+      },
+      wrong() {
+        this.tone(180, 0.16, "sawtooth", 0.07, 0);
+        this.tone(130, 0.22, "sawtooth", 0.07, 0.1);
+      },
+      hint() {
+        this.tone(880, 0.1, "sine", 0.08, 0);
+        this.tone(1174, 0.15, "sine", 0.08, 0.08);
+      },
+      levelUp() {
+        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.18, "triangle", 0.11, i * 0.09));
+      }
+    };
+
+    function toggleSound() {
+      SoundFX.enabled = !SoundFX.enabled;
+      document.getElementById("sfxBtn").textContent = SoundFX.enabled ? "🔊 Sound" : "🔇 MUTE";
+    }
+
+    // ==========================================
+    // 1. CUSTOM MODAL & FLOATING TOAST
+    // ==========================================
+    function showModal({ title, body, buttons }) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = body;
+      const actions = document.getElementById("modalActions");
+      actions.innerHTML = "";
+      buttons.forEach(({ text, className, onClick }) => {
+        const btn = document.createElement("button");
+        btn.className = `btn ${className}`;
+        btn.textContent = text;
+        btn.onclick = () => {
+          document.getElementById("modalBackdrop").classList.add("hidden");
+          if (onClick) onClick();
+        };
+        actions.appendChild(btn);
+      });
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function spawnFloatingToast(text) {
+      const toast = document.createElement("div");
+      toast.className = "float-toast";
+      toast.textContent = text;
+      document.getElementById("arenaLeft").appendChild(toast);
+      toast.addEventListener("animationend", () => toast.remove());
+    }
+
+    // ==========================================
+    // 2. UNLIMITED QUESTION ENGINE + BACKUP
+    // ==========================================
+    const FIELD_SEEDS = {
+      "Computer Science": ["programming", "computer", "algorithm", "software", "cybersecurity", "database", "networking"],
+      "Space": ["astronomy", "planet", "galaxy", "spacecraft", "telescope", "cosmos", "astrophysics"],
+      "Geography": ["geography", "ocean", "mountain", "continent", "climate", "river", "island"],
+      "Biology": ["biology", "genetics", "anatomy", "ecology", "evolution", "microbiology", "botany"],
+      "Physics": ["physics", "quantum", "thermodynamics", "electromagnetism", "optics", "mechanics", "nuclear"],
+      "History": ["history", "ancient", "civilization", "medieval", "archaeology", "empire", "mythology"]
+    };
+
+    const OFFLINE_BACKUP = [
+      { field: "Computer Science", prompt: "Programming language named after a comedy group", answer: "PYTHON", difficulty: 1 },
+      { field: "Computer Science", prompt: "Step-by-step procedure to solve a problem", answer: "ALGORITHM", difficulty: 2 },
+      { field: "Computer Science", prompt: "Data structure following LIFO order", answer: "STACK", difficulty: 1 },
+      { field: "Computer Science", prompt: "Data structure following FIFO order", answer: "QUEUE", difficulty: 1 },
+      { field: "Computer Science", prompt: "Set of possible values for a CSP variable", answer: "DOMAIN", difficulty: 2 },
+      { field: "Computer Science", prompt: "Connected graph with no cycles", answer: "TREE", difficulty: 1 },
+      { field: "Space", prompt: "The Red Planet", answer: "MARS", difficulty: 1 },
+      { field: "Space", prompt: "Planet famous for its prominent rings", answer: "SATURN", difficulty: 1 },
+      { field: "Space", prompt: "Largest planet in our solar system", answer: "JUPITER", difficulty: 2 },
+      { field: "Space", prompt: "Icy body with a glowing tail", answer: "COMET", difficulty: 2 },
+      { field: "Space", prompt: "Giant cloud of dust and gas in space", answer: "NEBULA", difficulty: 2 },
+      { field: "Space", prompt: "Explosion of a massive star", answer: "SUPERNOVA", difficulty: 3 },
+      { field: "Geography", prompt: "Longest river in Africa", answer: "NILE", difficulty: 1 },
+      { field: "Geography", prompt: "Largest ocean on Earth", answer: "PACIFIC", difficulty: 1 },
+      { field: "Geography", prompt: "Largest hot desert in the world", answer: "SAHARA", difficulty: 2 },
+      { field: "Geography", prompt: "Highest mountain peak on Earth", answer: "EVEREST", difficulty: 1 },
+      { field: "Geography", prompt: "Imaginary line at 0 degrees latitude", answer: "EQUATOR", difficulty: 2 },
+      { field: "Geography", prompt: "Continent with no permanent residents", answer: "ANTARCTICA", difficulty: 3 },
+      { field: "Biology", prompt: "Molecule carrying genetic instructions", answer: "DNA", difficulty: 1 },
+      { field: "Biology", prompt: "Basic structural unit of life", answer: "CELL", difficulty: 1 },
+      { field: "Biology", prompt: "Protein that speeds up biochemical reactions", answer: "ENZYME", difficulty: 2 },
+      { field: "Biology", prompt: "Electrically excitable nerve cell", answer: "NEURON", difficulty: 2 },
+      { field: "Biology", prompt: "Movement of water across a membrane", answer: "OSMOSIS", difficulty: 3 },
+      { field: "Biology", prompt: "Preserved remains of ancient life", answer: "FOSSIL", difficulty: 2 },
+      { field: "Physics", prompt: "Center of an atom", answer: "NUCLEUS", difficulty: 2 },
+      { field: "Physics", prompt: "Negatively charged subatomic particle", answer: "ELECTRON", difficulty: 2 },
+      { field: "Physics", prompt: "Elementary particle of light", answer: "PHOTON", difficulty: 2 },
+      { field: "Physics", prompt: "SI unit of force", answer: "NEWTON", difficulty: 1 },
+      { field: "Physics", prompt: "Resistance of an object to motion change", answer: "INERTIA", difficulty: 2 },
+      { field: "Physics", prompt: "State of matter with ionized gas", answer: "PLASMA", difficulty: 2 },
+      { field: "History", prompt: "Ancient city fought over with a wooden horse", answer: "TROY", difficulty: 1 },
+      { field: "History", prompt: "Ruler of ancient Egypt", answer: "PHARAOH", difficulty: 1 },
+      { field: "History", prompt: "Warrior sailors of Scandinavia", answer: "VIKING", difficulty: 1 },
+      { field: "History", prompt: "Noble Japanese sword warrior", answer: "SAMURAI", difficulty: 1 },
+      { field: "History", prompt: "Roman dictator assassinated in 44 BC", answer: "CAESAR", difficulty: 2 },
+      { field: "History", prompt: "Greek city-state famed for fierce warriors", answer: "SPARTA", difficulty: 2 }
+    ];
+
+    const liveBank = [...OFFLINE_BACKUP];
+    const seedCursor = {};
+    const seenWordsGlobal = new Set(OFFLINE_BACKUP.map(q => q.answer));
+    let isOnlineMode = true;
+
+    function cleanDefinition(rawDef, word) {
+      let text = rawDef.replace(/^[a-z]+\t/i, "").trim();
+      const lower = text.toLowerCase();
+      if (
+        lower.includes("plural of") ||
+        lower.includes("past tense of") ||
+        lower.includes("present participle") ||
+        lower.includes("alternative spelling") ||
+        lower.includes("archaic form") ||
+        text.length < 12
+      ) return null;
+
+      text = text.replace(new RegExp(`\\b${word}\\b`, "gi"), "____");
+      text = text.charAt(0).toUpperCase() + text.slice(1);
+      if (text.length > 105) text = text.slice(0, 102).replace(/\s+\S*$/, "") + "...";
+      return text;
+    }
+
+    async function fetchBatchForField(field) {
+      const seeds = FIELD_SEEDS[field] || [field.toLowerCase()];
+      const idx = seedCursor[field] || 0;
+      const seed = seeds[idx % seeds.length];
+      const useMl = idx >= seeds.length;
+      seedCursor[field] = idx + 1;
+
+      const param = useMl ? `ml=${encodeURIComponent(seed)}` : `topics=${encodeURIComponent(seed)}`;
+      const url = `https://api.datamuse.com/words?${param}&md=d&max=100`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error("API error");
+        const data = await res.json();
+
+        for (const item of data) {
+          const w = (item.word || "").toLowerCase();
+          if (!/^[a-z]{3,10}$/.test(w)) continue;
+          const upper = w.toUpperCase();
+          if (seenWordsGlobal.has(upper) || !item.defs || !item.defs.length) continue;
+
+          const clue = cleanDefinition(item.defs[0], w);
+          if (!clue) continue;
+
+          const difficulty = upper.length <= 4 ? 1 : (upper.length <= 6 ? 2 : 3);
+          liveBank.push({ field, prompt: clue, answer: upper, difficulty });
+          seenWordsGlobal.add(upper);
+        }
+        isOnlineMode = true;
+      } catch {
+        clearTimeout(timer);
+        isOnlineMode = false;
+      }
+    }
+
+    async function ensureEnoughQuestions(selectedFields, neededCount, maxLen) {
+      for (const field of selectedFields) {
+        const unused = liveBank.filter(
+          q => q.field === field && q.answer.length <= maxLen && !state.usedPrompts.has(q.prompt)
+        );
+        if (unused.length < neededCount) await fetchBatchForField(field);
+      }
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // ==========================================
+    // 3. CSP AI AGENT (MRV + Forward Checking)
+    // ==========================================
+    class CSPAgent {
+      constructor(gridSize, allowedDirs) {
+        this.gridSize = gridSize;
+        this.allowedDirs = allowedDirs;
+        this.backtracks = 0;
+        this.intersections = 0;
+      }
+
+      getDomain(word) {
+        const domain = [];
+        const len = word.length;
+        for (let r = 0; r < this.gridSize; r++) {
+          for (let c = 0; c < this.gridSize; c++) {
+            for (const [dr, dc] of this.allowedDirs) {
+              const er = r + (len - 1) * dr;
+              const ec = c + (len - 1) * dc;
+              if (er >= 0 && er < this.gridSize && ec >= 0 && ec < this.gridSize) {
+                domain.push([r, c, dr, dc]);
+              }
+            }
+          }
+        }
+        return shuffle(domain);
+      }
+
+      isConsistent(word, [r, c, dr, dc], board) {
+        let overlaps = 0;
+        for (let i = 0; i < word.length; i++) {
+          const key = `${r + i * dr},${c + i * dc}`;
+          if (board.has(key)) {
+            if (board.get(key) !== word[i]) return [false, 0];
+            overlaps++;
+          }
+        }
+        return [true, overlaps];
+      }
+
+      forwardCheck(remainingWords, domains, board) {
+        return remainingWords.every(w => domains[w].some(val => this.isConsistent(w, val, board)[0]));
+      }
+
+      solve(words) {
+        const ordered = [...words].sort((a, b) => b.length - a.length);
+        const domains = {};
+        for (const w of ordered) domains[w] = this.getDomain(w);
+        const board = new Map();
+        const assignment = {};
+        this.backtracks = 0;
+        this.intersections = 0;
+        return this.backtrack(0, ordered, domains, board, assignment) ? assignment : null;
+      }
+
+      backtrack(idx, words, domains, board, assignment) {
+        if (idx === words.length) return true;
+        const word = words[idx];
+        const candidates = [];
+        for (const val of domains[word]) {
+          const [ok, overlaps] = this.isConsistent(word, val, board);
+          if (ok) candidates.push({ overlaps, val });
+        }
+        candidates.sort((a, b) => b.overlaps - a.overlaps);
+
+        for (const { overlaps, val } of candidates) {
+          const [r, c, dr, dc] = val;
+          const cells = [];
+          const added = [];
+          for (let i = 0; i < word.length; i++) {
+            const cr = r + i * dr, cc = c + i * dc;
+            const key = `${cr},${cc}`;
+            cells.push([cr, cc]);
+            if (!board.has(key)) {
+              board.set(key, word[i]);
+              added.push(key);
+            }
+          }
+          assignment[word] = { word, cells };
+          this.intersections += overlaps;
+
+          if (this.forwardCheck(words.slice(idx + 1), domains, board)) {
+            if (this.backtrack(idx + 1, words, domains, board, assignment)) return true;
+          }
+
+          this.intersections -= overlaps;
+          delete assignment[word];
+          for (const key of added) board.delete(key);
+          this.backtracks++;
+        }
+        return false;
+      }
+
+      buildGrid(assignment) {
+        const grid = Array.from({ length: this.gridSize }, () => Array(this.gridSize).fill(""));
+        for (const p of Object.values(assignment)) {
+          p.cells.forEach(([r, c], i) => { grid[r][c] = p.word[i]; });
+        }
+        const alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        for (let r = 0; r < this.gridSize; r++) {
+          for (let c = 0; c < this.gridSize; c++) {
+            if (!grid[r][c]) grid[r][c] = alpha[Math.floor(Math.random() * alpha.length)];
+          }
+        }
+        return grid;
+      }
+    }
+
+    // ==========================================
+    // 4. GAME STATE & CONTROLLER
+    // ==========================================
+    const state = {
+      selectedFields: [],
+      level: 1,
+      diamonds: 15,
+      freeHints: 2,
+      hitsLeft: 5,
+      maxHits: 5,
+      streak: 0,
+      gridSize: 6,
+      gridLetters: [],
+      levelQuestions: [],
+      placements: {},
+      solvedWords: new Set(),
+      lockedCells: new Set(),
+      hintedCells: new Set(),
+      usedPrompts: new Set(),
+      selectedPath: [],
+      isDragging: false
+    };
+
+    const availableFields = Object.keys(FIELD_SEEDS);
+    const fieldsContainer = document.getElementById("fieldsContainer");
+
+    function renderFieldCheckboxes(checkedSet = new Set(["Computer Science", "Space"])) {
+      fieldsContainer.innerHTML = "";
+      availableFields.forEach(field => {
+        const label = document.createElement("label");
+        label.className = "field-option";
+        const isChecked = checkedSet.has(field) ? "checked" : "";
+        label.innerHTML = `<input type="checkbox" value="${field}" ${isChecked}> ${field} (∞)`;
+        fieldsContainer.appendChild(label);
+      });
+    }
+    renderFieldCheckboxes();
+
+    function addCustomField() {
+      const input = document.getElementById("customTopicInput");
+      const raw = input.value.trim();
+      if (!raw) return;
+      const formatted = raw.replace(/\b\w/g, ch => ch.toUpperCase());
+      const currentChecked = new Set(
+        [...document.querySelectorAll("#fieldsContainer input:checked")].map(el => el.value)
+      );
+      if (!availableFields.includes(formatted)) {
+        availableFields.push(formatted);
+        FIELD_SEEDS[formatted] = [raw.toLowerCase()];
+      }
+      currentChecked.add(formatted);
+      renderFieldCheckboxes(currentChecked);
+      input.value = "";
+      SoundFX.step(2);
+    }
+
+    function showStartScreen() {
+      document.getElementById("gameScreen").classList.add("hidden");
+      document.getElementById("startScreen").classList.remove("hidden");
+    }
+
+    async function startGame() {
+      const checked = [...document.querySelectorAll("#fieldsContainer input:checked")].map(el => el.value);
+      if (checked.length === 0) {
+        showModal({
+          title: "No Field Selected",
+          body: "Please select at least one Knowledge Field before launching!",
+          buttons: [{ text: "Got It", className: "btn-launch" }]
+        });
+        return;
+      }
+      SoundFX.init();
+      SoundFX.step(4);
+
+      state.selectedFields = checked;
+      state.level = 1;
+      state.diamonds = 15;
+      state.freeHints = 2;
+      state.streak = 0;
+      state.usedPrompts.clear();
+
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("gameScreen").classList.remove("hidden");
+      await loadLevel();
+    }
+
+    function getLevelConfig(level) {
+      const gridSize = Math.min(10, 5 + level);
+      const numWords = Math.min(7, 2 + level);
+      const maxDiff = level === 1 ? 1 : (level <= 3 ? 2 : 3);
+      let dirs, dirDesc;
+      if (level === 1) { dirs = [[0, 1], [1, 0]]; dirDesc = "Right / Down"; }
+      else if (level === 2) { dirs = [[0, 1], [1, 0], [1, 1]]; dirDesc = "+ Diagonal"; }
+      else if (level === 3) { dirs = [[0, 1], [1, 0], [1, 1], [0, -1], [-1, 0]]; dirDesc = "4-Way + Diag"; }
+      else { dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]]; dirDesc = "All 8 Directions"; }
+      return { gridSize, numWords, maxDiff, dirs, dirDesc };
+    }
+
+    function pickQuestions(numWords, maxDiff, maxLen) {
+      let pool = liveBank.filter(
+        q => state.selectedFields.includes(q.field) &&
+             q.difficulty <= maxDiff &&
+             q.answer.length <= maxLen &&
+             !state.usedPrompts.has(q.prompt)
+      );
+      if (pool.length < numWords) {
+        pool = liveBank.filter(
+          q => state.selectedFields.includes(q.field) &&
+               q.answer.length <= maxLen &&
+               !state.usedPrompts.has(q.prompt)
+        );
+      }
+      if (pool.length < numWords) pool = liveBank.filter(q => q.answer.length <= maxLen);
+
+      shuffle(pool);
+      const chosen = [];
+      const seen = new Set();
+      for (const q of pool) {
+        if (!seen.has(q.answer)) {
+          chosen.push(q);
+          seen.add(q.answer);
+          state.usedPrompts.add(q.prompt);
+        }
+        if (chosen.length === numWords) break;
+      }
+      return chosen;
+    }
+
+    async function loadLevel() {
+      let { gridSize, numWords, maxDiff, dirs, dirDesc } = getLevelConfig(state.level);
+      document.getElementById("cspStatsLabel").textContent = "Fetching mission data & solving CSP constraints...";
+      setFeedback("Generating puzzle grid...", "#9d174d");
+
+      await ensureEnoughQuestions(state.selectedFields, numWords + 3, gridSize);
+
+      const questions = pickQuestions(numWords, maxDiff, gridSize);
+      const words = questions.map(q => q.answer);
+
+      let agent = null;
+      let assignment = null;
+      while (!assignment) {
+        agent = new CSPAgent(gridSize, dirs);
+        assignment = agent.solve(words);
+        if (!assignment) gridSize++;
+      }
+
+      state.gridSize = gridSize;
+      state.levelQuestions = questions;
+      state.placements = assignment;
+      state.gridLetters = agent.buildGrid(assignment);
+      state.solvedWords.clear();
+      state.lockedCells.clear();
+      state.hintedCells.clear();
+      state.selectedPath = [];
+      state.hitsLeft = state.maxHits;
+
+      const mode = isOnlineMode ? "LIVE" : "BACKUP";
+      document.getElementById("cspStatsLabel").textContent =
+        `${mode} | VARS: ${words.length} | GRID: ${gridSize}x${gridSize} | CROSSINGS: ${agent.intersections} | BACKTRACKS: ${agent.backtracks} | ${dirDesc}`;
+
+      updateHud();
+      renderQuestions();
+      renderGrid();
+      setFeedback("Drag across adjacent tiles (or tap tiles + Check).", "#834d66");
+    }
+
+    function updateHud() {
+      document.getElementById("levelLabel").textContent = `LVL ${state.level}`;
+      document.getElementById("diamondsLabel").textContent = `💎 ${state.diamonds}`;
+      document.getElementById("hitsLabel").textContent =
+        `${"❤️".repeat(state.hitsLeft)}${"🤍".repeat(state.maxHits - state.hitsLeft)}`;
+      document.getElementById("streakLabel").textContent = `🔥 x${state.streak}`;
+      document.getElementById("hintBtn").textContent =
+        state.freeHints > 0 ? `Hint (Free: ${state.freeHints})` : "Hint (-5 💎)";
+      document.getElementById("questionsTitle").textContent = `Active Quests // ${state.selectedFields.join(" • ")}`;
+
+      const solved = state.solvedWords.size;
+      const total = state.levelQuestions.length || 1;
+      document.getElementById("progressFill").style.width = `${(solved / total) * 100}%`;
+      document.getElementById("progressText").textContent = `${solved} / ${total}`;
+    }
+
+    function renderQuestions() {
+      const list = document.getElementById("questionsList");
+      list.innerHTML = "";
+      state.levelQuestions.forEach((q, idx) => {
+        const solved = state.solvedWords.has(q.answer);
+        const div = document.createElement("div");
+        div.className = `q-item ${solved ? "solved" : ""}`;
+        div.textContent = solved
+          ? `✔ [${q.field}] ${q.prompt} — ${q.answer}`
+          : `${idx + 1}. [${q.field}] ${q.prompt} (${q.answer.length} letters)`;
+        list.appendChild(div);
+      });
+    }
+
+    function renderGrid() {
+      const gridEl = document.getElementById("grid");
+      gridEl.innerHTML = "";
+      gridEl.style.gridTemplateColumns = `repeat(${state.gridSize}, 1fr)`;
+      gridEl.style.gridTemplateRows = `repeat(${state.gridSize}, 1fr)`;
+
+      for (let r = 0; r < state.gridSize; r++) {
+        for (let c = 0; c < state.gridSize; c++) {
+          const key = `${r},${c}`;
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.textContent = state.gridLetters[r][c];
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          if (state.lockedCells.has(key)) cell.classList.add("locked");
+          if (state.hintedCells.has(key)) cell.classList.add("hinted");
+          if (state.selectedPath.some(([sr, sc]) => sr === r && sc === c)) cell.classList.add("selected");
+
+          cell.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            onCellDown(r, c);
+          });
+          gridEl.appendChild(cell);
+        }
+      }
+      updateFormedWord();
+      drawLine();
+    }
+
+    const gridWrapper = document.getElementById("gridWrapper");
+    gridWrapper.addEventListener("pointermove", (e) => {
+      if (!state.isDragging) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      if (el && el.classList.contains("cell")) {
+        onCellEnter(Number(el.dataset.r), Number(el.dataset.c));
+      }
+    });
+
+    window.addEventListener("pointerup", () => {
+      if (!state.isDragging) return;
+      state.isDragging = false;
+      if (state.selectedPath.length >= 2) {
+        const word = getSelectedWord();
+        if (state.levelQuestions.some(q => q.answer === word && !state.solvedWords.has(q.answer))) {
+          submitSelection();
+        }
+      }
+    });
+
+    function isAdjacent(a, b) {
+      return Math.abs(a[0] - b[0]) <= 1 && Math.abs(a[1] - b[1]) <= 1 && (a[0] !== b[0] || a[1] !== b[1]);
+    }
+
+    function onCellDown(r, c) {
+      state.isDragging = true;
+      const last = state.selectedPath[state.selectedPath.length - 1];
+      const exists = state.selectedPath.some(([sr, sc]) => sr === r && sc === c);
+      if (state.selectedPath.length === 0) {
+        state.selectedPath = [[r, c]];
+        SoundFX.step(0);
+      } else if (isAdjacent(last, [r, c]) && !exists) {
+        state.selectedPath.push([r, c]);
+        SoundFX.step(state.selectedPath.length - 1);
+      } else if (!last || last[0] !== r || last[1] !== c) {
+        state.selectedPath = [[r, c]];
+        SoundFX.step(0);
+      }
+      renderGrid();
+    }
+
+    function onCellEnter(r, c) {
+      const idx = state.selectedPath.findIndex(([sr, sc]) => sr === r && sc === c);
+      if (idx !== -1) {
+        if (state.selectedPath.length >= 2 && idx === state.selectedPath.length - 2) {
+          state.selectedPath.pop();
+          renderGrid();
+        }
+        return;
+      }
+      const last = state.selectedPath[state.selectedPath.length - 1];
+      if (!last || isAdjacent(last, [r, c])) {
+        state.selectedPath.push([r, c]);
+        SoundFX.step(state.selectedPath.length - 1);
+        renderGrid();
+      }
+    }
+
+    function drawLine() {
+      const poly = document.getElementById("dragPolyline");
+      if (state.selectedPath.length < 2) {
+        poly.setAttribute("points", "");
+        return;
+      }
+      const wrapperRect = gridWrapper.getBoundingClientRect();
+      const gridEl = document.getElementById("grid");
+      const points = state.selectedPath.map(([r, c]) => {
+        const cell = gridEl.children[r * state.gridSize + c];
+        const rect = cell.getBoundingClientRect();
+        return `${rect.left - wrapperRect.left + rect.width / 2},${rect.top - wrapperRect.top + rect.height / 2}`;
+      }).join(" ");
+      poly.setAttribute("points", points);
+    }
+
+    function getSelectedWord() {
+      return state.selectedPath.map(([r, c]) => state.gridLetters[r][c]).join("");
+    }
+
+    function updateFormedWord() {
+      document.getElementById("formedWord").textContent = getSelectedWord() || "DRAG LETTERS";
+    }
+
+    function clearSelection() {
+      state.selectedPath = [];
+      renderGrid();
+    }
+
+    function setFeedback(msg, color = "#834d66") {
+      const el = document.getElementById("feedbackLabel");
+      el.textContent = msg;
+      el.style.color = color;
+    }
+
+    function submitSelection() {
+      if (state.selectedPath.length < 2) return;
+      const word = getSelectedWord();
+      const match = state.levelQuestions.find(
+        q => q.answer === word && !state.solvedWords.has(q.answer)
+      );
+
+      if (match) {
+        SoundFX.success();
+        state.solvedWords.add(word);
+        state.streak++;
+        const reward = 5 + state.level * 2 + (state.streak >= 3 ? 2 : 0);
+        state.diamonds += reward;
+        state.selectedPath.forEach(([r, c]) => state.lockedCells.add(`${r},${c}`));
+        state.selectedPath = [];
+
+        spawnFloatingToast(`+${reward} 💎`);
+        updateHud();
+        renderQuestions();
+        renderGrid();
+        setFeedback(`Solved '${word}'! +${reward} 💎`, "#065f46");
+
+        if (state.solvedWords.size === state.levelQuestions.length) {
+          setTimeout(onLevelComplete, 400);
+        }
+      } else {
+        SoundFX.wrong();
+        state.hitsLeft--;
+        state.streak = 0;
+        state.selectedPath = [];
+        gridWrapper.classList.remove("shake");
+        void gridWrapper.offsetWidth;
+        gridWrapper.classList.add("shake");
+
+        updateHud();
+        renderGrid();
+        setFeedback(`✖ '${word}' missed! -1 Hit ❤️`, "#be123c");
+
+        if (state.hitsLeft <= 0) setTimeout(onOutOfHits, 250);
+      }
+    }
+
+    function useCspHint() {
+      const unsolved = state.levelQuestions.filter(q => !state.solvedWords.has(q.answer));
+      if (unsolved.length === 0) return;
+
+      if (state.freeHints > 0) {
+        state.freeHints--;
+      } else if (state.diamonds >= 5) {
+        state.diamonds -= 5;
+      } else {
+        showModal({
+          title: "Low Diamonds 💎",
+          body: "You need <b>5 💎</b> for Hint!",
+          buttons: [{ text: "OK", className: "btn-slate" }]
+        });
+        return;
+      }
+
+      SoundFX.hint();
+      const targetQ = unsolved.reduce((a, b) => (a.answer.length >= b.answer.length ? a : b));
+      const placement = state.placements[targetQ.answer];
+      let revealed = 0;
+      for (const [r, c] of placement.cells) {
+        const key = `${r},${c}`;
+        if (!state.hintedCells.has(key)) {
+          state.hintedCells.add(key);
+          revealed++;
+          if (revealed === 2) break;
+        }
+      }
+      const [sr, sc] = placement.cells[0];
+      updateHud();
+      renderGrid();
+      setFeedback(
+        `Hint: '${targetQ.prompt}' starts at Row ${sr + 1}, Col ${sc + 1} (highlighted gold)!`,
+        "#92400e"
+      );
+    }
+
+    function onLevelComplete() {
+      SoundFX.levelUp();
+      const bonus = 10 * state.level;
+      state.diamonds += bonus;
+      updateHud();
+      showModal({
+        title: `LEVEL ${state.level} CLEARED!`,
+        body: `All quests solved!<br><br>Clear Bonus: <b style="color:#b45309">+${bonus} 💎</b><br>Total Diamonds: <b style="color:#b45309">${state.diamonds} 💎</b>`,
+        buttons: [{
+          text: `Advance to Level ${state.level + 1} ▶`,
+          className: "btn-launch",
+          onClick: async () => {
+            state.level++;
+            await loadLevel();
+          }
+        }]
+      });
+    }
+
+    function onOutOfHits() {
+      const buttons = [];
+      if (state.diamonds >= 5) {
+        buttons.push({
+          text: "Revive (+3 ❤️ for 5 💎)",
+          className: "btn-green",
+          onClick: () => {
+            state.diamonds -= 5;
+            state.hitsLeft = 3;
+            updateHud();
+            setFeedback("💖 Shields restored (+3 Hits)!", "#9d174d");
+          }
+        });
+      }
+      buttons.push({
+        text: "Restart Level",
+        className: "btn-slate",
+        onClick: async () => { await loadLevel(); }
+      });
+
+      showModal({
+        title: "💔 Out of Hits!",
+        body: "Your shields are down! Spend <b>5 💎</b> to restore 3 Hits or restart this level.",
+        buttons
+      });
+    }
+
+    window.addEventListener("resize", drawLine);
+  </script>
+</body>
+</html>
